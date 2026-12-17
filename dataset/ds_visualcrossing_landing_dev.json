@@ -2,7 +2,7 @@
 	"name": "ds_visualcrossing_landing_dev",
 	"properties": {
 		"linkedServiceName": {
-			"referenceName": "ls_adlsg2_atmos_dev",
+			"referenceName": "ls_http_visualcrossing_dev",
 			"type": "LinkedServiceReference"
 		},
 		"parameters": {
@@ -23,16 +23,11 @@
 		"type": "Json",
 		"typeProperties": {
 			"location": {
-				"type": "AzureBlobFSLocation",
-				"fileName": {
+				"type": "HttpServerLocation",
+				"relativeUrl": {
 					"value": "@dataset().file_name",
 					"type": "Expression"
-				},
-				"folderPath": {
-					"value": "@concat('landing/visualcrossing/', dataset().city, \n'/year=', formatDateTime(dataset().date, 'yyyy'),\n'/month=', formatDateTime(dataset().date, 'MM'), \n'/day=', formatDateTime(dataset().date, 'dd')\n)",
-					"type": "Expression"
-				},
-				"fileSystem": "atmos-landing-dev-001"
+				}
 			}
 		},
 		"schema": {}
