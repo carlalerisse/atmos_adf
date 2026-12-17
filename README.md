@@ -1,2 +1,2 @@
 # atmos_adf
-Repositório para pipilines ADF rg-atmos-dev-westus2-001
+Repositório para pipelines ADF rg-atmos-dev-westus2-001
