@@ -4,7 +4,7 @@
 		"annotations": [],
 		"type": "HttpServer",
 		"typeProperties": {
-			"url": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/[location]/[date1]/[date2]",
+			"url": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/",
 			"enableServerCertificateValidation": true,
 			"authenticationType": "Anonymous"
 		}
