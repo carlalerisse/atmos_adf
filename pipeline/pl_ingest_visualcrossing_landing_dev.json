@@ -5,8 +5,6 @@
 			{
 				"name": "Copy_VisualCrossing_to_landing",
 				"type": "Copy",
-				"state": "Inactive",
-				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "web_get_api_key",
