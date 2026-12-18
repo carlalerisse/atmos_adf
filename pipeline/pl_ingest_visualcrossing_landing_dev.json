@@ -56,7 +56,10 @@
 								"value": "@pipeline().parameters.date",
 								"type": "Expression"
 							},
-							"apikey": "8ECNKSNRHJ9DSD8W8DLCDX7QW"
+							"apikey": {
+								"value": "@activity('web_get_api_key').output.value",
+								"type": "Expression"
+							}
 						}
 					}
 				],
