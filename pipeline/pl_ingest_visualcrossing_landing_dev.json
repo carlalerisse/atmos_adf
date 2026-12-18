@@ -77,10 +77,12 @@
 		],
 		"parameters": {
 			"city": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "Salvador"
 			},
 			"date": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "2026-12-17"
 			}
 		},
 		"folder": {
