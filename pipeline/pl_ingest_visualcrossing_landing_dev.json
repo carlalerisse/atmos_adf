@@ -93,7 +93,7 @@
 					"url": "https://kv-atmos-dev-westus2.vault.azure.net/secrets/visualcrossing-api-key-dev/d1a3cb072e1d4ae6ae5744b58f4544b5?api-version=2025-07-01",
 					"authentication": {
 						"type": "MSI",
-						"resource": "https://vault.azure.net/.default"
+						"resource": "https://vault.azure.net/"
 					}
 				}
 			}
