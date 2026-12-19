@@ -5,6 +5,8 @@
 			{
 				"name": "Copy_VisualCrossing_to_landing",
 				"type": "Copy",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [],
 				"policy": {
 					"timeout": "0.12:00:00",
@@ -97,6 +99,30 @@
 						"resource": "https://vault.azure.net/"
 					}
 				}
+			},
+			{
+				"name": "date_list",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "web_get_api_key",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "date_list",
+					"value": {
+						"value": "@range(0, add(div(sub(ticks(pipeline().parameters.endDate), \nticks(pipeline().parameters.startDate)), 864000000000), 1))",
+						"type": "Expression"
+					}
+				}
 			}
 		],
 		"parameters": {
@@ -112,6 +138,9 @@
 		},
 		"variables": {
 			"date": {
+				"type": "String"
+			},
+			"date_list": {
 				"type": "String"
 			}
 		},
