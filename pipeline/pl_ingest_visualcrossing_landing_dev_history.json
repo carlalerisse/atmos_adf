@@ -101,8 +101,13 @@
 		],
 		"parameters": {
 			"city": {
-				"type": "string",
-				"defaultValue": "brasilia"
+				"type": "string"
+			},
+			"startDate": {
+				"type": "string"
+			},
+			"endDate": {
+				"type": "string"
 			}
 		},
 		"variables": {
