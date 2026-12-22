@@ -41,9 +41,10 @@
 				"userProperties": [],
 				"typeProperties": {
 					"variableName": "year_list",
-					"value": [
-						""
-					]
+					"value": {
+						"value": "@range(pipeline().parameters.start_year, add(sub(pipeline().parameters.end_year, pipeline().parameters.start_year), 1))",
+						"type": "Expression"
+					}
 				}
 			}
 		],
