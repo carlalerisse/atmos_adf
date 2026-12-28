@@ -1,0 +1,965 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Nome do Data Factory",
+			"defaultValue": "adf-atmos-dev-westus2"
+		},
+		"ls_adlsg2_atmos_dev_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://saatmosdevwestus2.dfs.core.windows.net/"
+		},
+		"ls_akv_atmos_dev_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://kv-atmos-dev-westus2.vault.azure.net/"
+		},
+		"ls_http_visualcrossing_dev_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/"
+		},
+		"tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city": {
+			"type": "string",
+			"defaultValue": "saojosedoscampos"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adlsg2_atmos_dev')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('ls_adlsg2_atmos_dev_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_akv_atmos_dev')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureKeyVault",
+				"typeProperties": {
+					"baseUrl": "[parameters('ls_akv_atmos_dev_properties_typeProperties_baseUrl')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_http_visualcrossing_dev')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "HttpServer",
+				"typeProperties": {
+					"url": "[parameters('ls_http_visualcrossing_dev_properties_typeProperties_url')]",
+					"enableServerCertificateValidation": true,
+					"authenticationType": "Anonymous"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_csv_inmet_landing_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adlsg2_atmos_dev",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"ano": {
+						"type": "string"
+					},
+					"file_name": {
+						"type": "string"
+					},
+					"id_estacao": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().file_name",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@toLower(\n    concat(\n        'landing/inmet/microdados/', \n        dataset().id_estacao, \n        '/ano =', \n        dataset().ano\n))",
+							"type": "Expression"
+						},
+						"fileSystem": "atmos-landing-dev-001"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adlsg2_atmos_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_json_visualcrossing_src_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_http_visualcrossing_dev",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"city": {
+						"type": "string"
+					},
+					"date": {
+						"type": "string"
+					},
+					"apikey": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "VisualCrossing"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "HttpServerLocation",
+						"relativeUrl": {
+							"value": "@concat(encodeUriComponent(dataset().city), '/', dataset().date, '?unitGroup=metric&include=days&key=', dataset().apikey)",
+							"type": "Expression"
+						}
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_http_visualcrossing_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_visualcrossing_landing_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adlsg2_atmos_dev",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"city": {
+						"type": "string"
+					},
+					"date": {
+						"type": "string"
+					},
+					"file_name": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "VisualCrossing"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().file_name",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@tolower(concat('landing/visualcrossing/', dataset().city, \n'/year=', formatDateTime(dataset().date, 'yyyy'), \n'/month=', formatDateTime(dataset().date, 'MM'), \n'/day=', formatDateTime(dataset().date, 'dd')\n))",
+							"type": "Expression"
+						},
+						"fileSystem": "atmos-landing-dev-001"
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adlsg2_atmos_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_bigquery_inmet_dev')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "GoogleBigQueryV2",
+				"version": "1.1",
+				"typeProperties": {
+					"projectId": "atmos-518513",
+					"authenticationType": "ServiceAuthentication",
+					"keyFileContent": {
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "ls_akv_atmos_dev",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "adf-bigquery-reader"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_akv_atmos_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_csv_inmet_estacao_landing_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adlsg2_atmos_dev",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"file_name": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().file_name",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "landing/inmet/estacao",
+							"type": "Expression"
+						},
+						"fileSystem": "atmos-landing-dev-001"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adlsg2_atmos_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_visualcrossing_landing_dev_daily')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Copy_VisualCrossing_to_landing",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "current_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "JsonSource",
+								"storeSettings": {
+									"type": "HttpReadSettings",
+									"requestMethod": "GET"
+								},
+								"formatSettings": {
+									"type": "JsonReadSettings"
+								}
+							},
+							"sink": {
+								"type": "JsonSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "JsonWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_json_visualcrossing_src_dev",
+								"type": "DatasetReference",
+								"parameters": {
+									"city": {
+										"value": "@pipeline().parameters.city",
+										"type": "Expression"
+									},
+									"date": {
+										"value": "@variables('date')",
+										"type": "Expression"
+									},
+									"apikey": {
+										"value": "@activity('web_get_api_key').output.value",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_visualcrossing_landing_dev",
+								"type": "DatasetReference",
+								"parameters": {
+									"city": {
+										"value": "@pipeline().parameters.city",
+										"type": "Expression"
+									},
+									"date": {
+										"value": "@variables('date')",
+										"type": "Expression"
+									},
+									"file_name": {
+										"value": "@tolower(concat('atmos_', pipeline().parameters.city, '_',\nformatDateTime(utcNow(), 'yyyyMMddHHmmss'), '.json'))",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "web_get_api_key",
+						"type": "WebActivity",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "GET",
+							"headers": {},
+							"url": "https://kv-atmos-dev-westus2.vault.azure.net/secrets/visualcrossing-api-key-dev/d1a3cb072e1d4ae6ae5744b58f4544b5?api-version=2025-07-01",
+							"authentication": {
+								"type": "MSI",
+								"resource": "https://vault.azure.net/"
+							}
+						}
+					},
+					{
+						"name": "current_date",
+						"description": "@utcNow('yyyy-MM-dd')",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "web_get_api_key",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "date",
+							"value": {
+								"value": "@utcNow('yyyy-MM-dd')",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"city": {
+						"type": "string",
+						"defaultValue": "brasilia"
+					}
+				},
+				"variables": {
+					"date": {
+						"type": "String"
+					}
+				},
+				"folder": {
+					"name": "VisualCrossing"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_json_visualcrossing_src_dev')]",
+				"[concat(variables('factoryId'), '/datasets/ds_visualcrossing_landing_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_visualcrossing_landing_dev_history')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "web_get_api_key",
+						"type": "WebActivity",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "GET",
+							"headers": {},
+							"url": "https://kv-atmos-dev-westus2.vault.azure.net/secrets/visualcrossing-api-key-dev/d1a3cb072e1d4ae6ae5744b58f4544b5?api-version=2025-07-01",
+							"authentication": {
+								"type": "MSI",
+								"resource": "https://vault.azure.net/"
+							}
+						}
+					},
+					{
+						"name": "date_list",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "web_get_api_key",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "date_list",
+							"value": {
+								"value": "@range(0, add(div(sub(ticks(pipeline().parameters.endDate), \nticks(pipeline().parameters.startDate)), 864000000000), 1))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "foreach_date",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "date_list",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@variables('date_list')",
+								"type": "Expression"
+							},
+							"batchCount": 10,
+							"activities": [
+								{
+									"name": "Copy_VisualCrossing_to_landing",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "JsonSource",
+											"storeSettings": {
+												"type": "HttpReadSettings",
+												"requestMethod": "GET"
+											},
+											"formatSettings": {
+												"type": "JsonReadSettings"
+											}
+										},
+										"sink": {
+											"type": "JsonSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "JsonWriteSettings"
+											}
+										},
+										"enableStaging": false
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_json_visualcrossing_src_dev",
+											"type": "DatasetReference",
+											"parameters": {
+												"city": {
+													"value": "@pipeline().parameters.city",
+													"type": "Expression"
+												},
+												"date": {
+													"value": "@formatDateTime(adddays(pipeline().parameters.startDate, item()), 'yyyy-MM-dd')",
+													"type": "Expression"
+												},
+												"apikey": {
+													"value": "@activity('web_get_api_key').output.value",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_visualcrossing_landing_dev",
+											"type": "DatasetReference",
+											"parameters": {
+												"city": {
+													"value": "@pipeline().parameters.city",
+													"type": "Expression"
+												},
+												"date": {
+													"value": "@formatDateTime(adddays(pipeline().parameters.startDate, item()), 'yyyy-MM-dd')",
+													"type": "Expression"
+												},
+												"file_name": {
+													"value": "@tolower(concat('atmos_', pipeline().parameters.city, '_',\nformatDateTime(utcNow(), 'yyyyMMddHHmmss'), '.json'))",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"city": {
+						"type": "string"
+					},
+					"startDate": {
+						"type": "string"
+					},
+					"endDate": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"date": {
+						"type": "String"
+					},
+					"date_list": {
+						"type": "Array"
+					}
+				},
+				"folder": {
+					"name": "VisualCrossing"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_json_visualcrossing_src_dev')]",
+				"[concat(variables('factoryId'), '/datasets/ds_visualcrossing_landing_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_bigquery_inmet_src_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_bigquery_inmet_dev",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"id_estacao": {
+						"type": "string"
+					},
+					"ano": {
+						"type": "int"
+					}
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": [],
+				"type": "GoogleBigQueryV2Object",
+				"schema": [],
+				"typeProperties": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_bigquery_inmet_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_bigquery_inmet_estacao_src_dev')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_bigquery_inmet_dev",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": [],
+				"type": "GoogleBigQueryV2Object",
+				"schema": [],
+				"typeProperties": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_bigquery_inmet_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_inmet_landing_dev')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "web_get_api_key",
+						"type": "WebActivity",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "GET",
+							"headers": {},
+							"url": "https://kv-atmos-dev-westus2.vault.azure.net/secrets/visualcrossing-api-key-dev/d1a3cb072e1d4ae6ae5744b58f4544b5?api-version=2025-07-01",
+							"authentication": {
+								"type": "MSI",
+								"resource": "https://vault.azure.net/"
+							}
+						}
+					},
+					{
+						"name": "set_year_list",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "web_get_api_key",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "year_list",
+							"value": {
+								"value": "@range(pipeline().parameters.start_year, add(sub(pipeline().parameters.end_year, pipeline().parameters.start_year), 1))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "foreach_ano",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "set_year_list",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@variables('year_list')",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"batchCount": 5,
+							"activities": [
+								{
+									"name": "copy_inmet_to_landing",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "GoogleBigQueryV2Source",
+											"query": {
+												"value": "@concat('SELECT * FROM basedosdados.br_inmet_bdmep.microdados\nWHERE id_estacao = ''', pipeline().parameters.id_estacao, ''' AND ano = ', string(item()))",
+												"type": "Expression"
+											}
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_bigquery_inmet_src_dev",
+											"type": "DatasetReference",
+											"parameters": {
+												"id_estacao": {
+													"value": "@pipeline().parameters.id_estacao",
+													"type": "Expression"
+												},
+												"ano": {
+													"value": "@item()",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_csv_inmet_landing_dev",
+											"type": "DatasetReference",
+											"parameters": {
+												"ano": {
+													"value": "@item()",
+													"type": "Expression"
+												},
+												"file_name": {
+													"value": "@tolower(concat('atmos_', pipeline().parameters.id_estacao, '_', string(item()), '_', formatDateTime(utcNow(), 'yyyyMMddHHss'), '.csv'))",
+													"type": "Expression"
+												},
+												"id_estacao": {
+													"value": "@pipeline().parameters.id_estacao",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"id_estacao": {
+						"type": "string"
+					},
+					"start_year": {
+						"type": "int"
+					},
+					"end_year": {
+						"type": "int"
+					}
+				},
+				"variables": {
+					"year_list": {
+						"type": "Array"
+					}
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_bigquery_inmet_src_dev')]",
+				"[concat(variables('factoryId'), '/datasets/ds_csv_inmet_landing_dev')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tr_daily_visualcrossing_dev')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_ingest_visualcrossing_landing_dev_daily",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"city": "[parameters('tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city')]"
+						}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Day",
+						"interval": 1,
+						"startTime": "2026-12-19T20:54:00",
+						"timeZone": "E. South America Standard Time",
+						"schedule": {
+							"minutes": [
+								0
+							],
+							"hours": [
+								7
+							]
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_ingest_visualcrossing_landing_dev_daily')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_inmet_estacao_landing_dev')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "copy_inmet_estacao_to_landing",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "GoogleBigQueryV2Source",
+								"query": "SELECT * FROM `basedosdados.br_inmet_bdmep.estacao`"
+							},
+							"sink": {
+								"type": "DelimitedTextSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextWriteSettings",
+									"quoteAllText": true,
+									"fileExtension": ".txt"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_bigquery_inmet_estacao_src_dev",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_csv_inmet_estacao_landing_dev",
+								"type": "DatasetReference",
+								"parameters": {
+									"file_name": "estacao.csv"
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"folder": {
+					"name": "INMET"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_bigquery_inmet_estacao_src_dev')]",
+				"[concat(variables('factoryId'), '/datasets/ds_csv_inmet_estacao_landing_dev')]"
+			]
+		}
+	]
+}

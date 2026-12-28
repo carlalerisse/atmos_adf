@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-atmos-dev-westus2"
+		},
+		"ls_adlsg2_atmos_dev_properties_typeProperties_url": {
+			"value": "https://saatmosdevwestus2.dfs.core.windows.net/"
+		},
+		"ls_akv_atmos_dev_properties_typeProperties_baseUrl": {
+			"value": "https://kv-atmos-dev-westus2.vault.azure.net/"
+		},
+		"ls_http_visualcrossing_dev_properties_typeProperties_url": {
+			"value": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/"
+		},
+		"tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city": {
+			"value": "saojosedoscampos"
+		},
+		"containerUri": {
+			"value": ""
+		},
+		"containerSasToken": {
+			"value": ""
+		}
+	}
+}

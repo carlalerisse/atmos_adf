@@ -1,0 +1,70 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Nome do Data Factory",
+			"defaultValue": "adf-atmos-dev-westus2"
+		},
+		"ls_adlsg2_atmos_dev_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://saatmosdevwestus2.dfs.core.windows.net/"
+		},
+		"ls_akv_atmos_dev_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://kv-atmos-dev-westus2.vault.azure.net/"
+		},
+		"ls_http_visualcrossing_dev_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/"
+		},
+		"tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city": {
+			"type": "string",
+			"defaultValue": "saojosedoscampos"
+		},
+		"containerUri": {
+			"type": "string",
+			"metadata": "URI para a conta de armazenamento contendo os modelos do ARM vinculados"
+		},
+		"containerSasToken": {
+			"type": "string",
+			"metadata": "Token SAS para a conta de armazenamento contendo modelos do ARM vinculados"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "adf-atmos-dev-westus2_ArmTemplate_0",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
+					"ls_adlsg2_atmos_dev_properties_typeProperties_url": {
+						"value": "[parameters('ls_adlsg2_atmos_dev_properties_typeProperties_url')]"
+					},
+					"ls_akv_atmos_dev_properties_typeProperties_baseUrl": {
+						"value": "[parameters('ls_akv_atmos_dev_properties_typeProperties_baseUrl')]"
+					},
+					"ls_http_visualcrossing_dev_properties_typeProperties_url": {
+						"value": "[parameters('ls_http_visualcrossing_dev_properties_typeProperties_url')]"
+					},
+					"tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city": {
+						"value": "[parameters('tr_daily_visualcrossing_dev_properties_pl_ingest_visualcrossing_landing_dev_daily_parameters_city')]"
+					}
+				}
+			},
+			"dependsOn": []
+		}
+	]
+}
